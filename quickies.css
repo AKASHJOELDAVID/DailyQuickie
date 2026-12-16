@@ -1,0 +1,41 @@
+/* Isolated Quickies add-on. Existing composer, header and drawer styling is untouched. */
+.compose:not(.compose-popup):has(.dq-counter) { position: relative; }
+.dq-counter { position: absolute; right: 20px; }
+/* Use the existing top padding when the location fills the row. */
+.dq-counter.dq-tight { top: 0; right: 44px; padding: 2px 0; }
+.dq-counter[hidden], .dq-panel[hidden], .dq-dialog [hidden] { display: none !important; }
+.dq-counter {
+  margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+  padding: 3px 0; border: 0; background: transparent; color: var(--ink2);
+  font: 400 10px/1.4 var(--mono); white-space: nowrap; cursor: pointer;
+}
+.dq-counter:hover { color: var(--ink); }
+.dq-counter:focus-visible, .dq-dialog button:focus-visible, .dq-dialog input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+.dq-counter-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; flex: none; }
+.dq-counter-arrow { color: var(--ink); font-size: 13px; line-height: 1; }
+.dq-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 32px); overflow: auto; border: 1px solid var(--border3);
+  border-radius: 10px; padding: 26px; color: var(--ink); background: var(--bg2);
+  box-shadow: 0 12px 36px rgba(0,0,0,.18); font-family: var(--sans);
+}
+.dq-dialog::backdrop { background: rgba(28,26,23,.48); }
+.dq-dialog-heading { text-align: center; font: 500 italic 30px/1.05 var(--serif); margin: 5px 24px 20px; }
+.dq-close { position: absolute; top: 10px; right: 12px; padding: 6px; border: 0; background: transparent; color: var(--ink2); font: 22px/1 var(--sans); cursor: pointer; }
+.dq-count-value { font: 600 52px/1.1 var(--serif); text-align: center; overflow-wrap: anywhere; }
+.dq-count-label { text-align: center; font: 10px/1.5 var(--mono); color: var(--ink2); letter-spacing: .14em; text-transform: uppercase; }
+.dq-description { font: 400 14px/1.6 var(--sans); color: var(--ink2); margin: 14px 0; }
+.dq-description.dq-center { text-align: center; }
+.dq-action { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; color: var(--ink); border: 1px solid var(--border3); background: transparent; border-radius: 5px; font: 11px/1.4 var(--mono); cursor: pointer; margin: 8px 0; text-align: left; }
+.dq-action:hover { background: var(--bg3); }
+.dq-primary { justify-content: center; background: var(--ink); color: var(--bg); }
+.dq-primary:hover { background: var(--ink2); }
+.dq-action:disabled { opacity: .5; cursor: wait; }
+.dq-key-input { width: 100%; padding: 11px; background: var(--bg); color: var(--ink); border: 1px solid var(--border3); border-radius: 5px; font: 12px/1.5 var(--mono); margin: 5px 0 8px; }
+.dq-key { display: block; text-align: center; padding: 12px; border: 1px solid var(--border3); border-radius: 5px; background: var(--bg); font: 12px/1.6 var(--mono); overflow-wrap: anywhere; user-select: all; }
+.dq-back { display: block; margin: 12px auto 0; background: transparent; border: 0; color: var(--ink2); text-decoration: underline; font: 12px/1.4 var(--mono); padding: 6px; cursor: pointer; }
+.dq-status { font: 12px/1.5 var(--sans); color: var(--ink2); text-align: center; margin-top: 10px; overflow-wrap: anywhere; }
+.dq-status:empty { display: none; }
+@media (max-width: 360px) { .dq-dialog { padding: 20px; } .dq-counter { font-size: 9px; gap: 5px; } }

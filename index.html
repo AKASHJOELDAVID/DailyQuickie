@@ -1907,6 +1907,7 @@
       .compose-change-btn, .compose-save-btn { font-size: 9px; padding: 4px 8px; }
     }
   </style>
+  <link rel="stylesheet" href="quickies.css">
 </head>
 <body>
 
@@ -2043,9 +2044,10 @@
             <button class="compose-save-btn" onclick="saveChangedNick()">save</button>
           </div>
         </div>
-        <div class="compose-row">
+        <div class="compose-row dq-where-row">
           <span class="compose-lbl">posting from</span>
           <span class="location-tag" id="locationTag">detecting…</span>
+          <button type="button" class="dq-counter" id="dqQuickiesCounter" hidden><span class="dq-counter-dot" aria-hidden="true"></span><span id="dqQuickiesCounterText">My Quickies</span><span class="dq-counter-arrow" aria-hidden="true">›</span></button>
         </div>
         <textarea class="note-ta" id="noteBody" maxlength="200" placeholder="rant, drop an insight, say whatever's on your mind. anything goes. just keep it a quickie."></textarea>
         <div class="nudge-warning" id="nudgeWarning"></div>
@@ -2100,6 +2102,35 @@
 
 </div>
 
+<dialog id="dqQuickiesDialog" class="dq-dialog" aria-labelledby="dqQuickiesTitle">
+  <button type="button" class="dq-close" id="dqQuickiesClose" aria-label="Close My Quickies">×</button>
+  <h2 id="dqQuickiesTitle" class="dq-dialog-heading">My Quickies</h2>
+  <div id="dqQuickiesMain" class="dq-panel">
+    <div class="dq-count-value" id="dqQuickiesExact" aria-live="polite">0</div>
+    <div class="dq-count-label" id="dqQuickiesNoun">Quickies</div>
+    <p class="dq-description dq-center">One Quickie for every original note you post.</p>
+    <button type="button" class="dq-action" id="dqQuickiesSave"><span>Save recovery key</span><span aria-hidden="true">›</span></button>
+    <button type="button" class="dq-action" id="dqQuickiesRestore"><span>Restore Quickies</span><span aria-hidden="true">›</span></button>
+    <p class="dq-description dq-center">Your Quickies are private and anonymous.</p>
+  </div>
+  <div id="dqQuickiesSavePanel" class="dq-panel" hidden>
+    <p class="dq-description">Keep your recovery key somewhere safe to restore your Quickies on another device. Anyone with this key can access your count.</p>
+    <code class="dq-key" id="dqQuickiesKey"></code>
+    <button type="button" class="dq-action dq-primary" id="dqQuickiesCopy">Copy recovery key</button>
+    <button type="button" class="dq-back" data-dq-back>Back to My Quickies</button>
+  </div>
+  <div id="dqQuickiesRestorePanel" class="dq-panel" hidden>
+    <p class="dq-description">Enter your recovery key to retrieve your lifetime Quickies count.</p>
+    <p class="dq-description" id="dqRestoreWarning">Restoring switches the count on this browser. Save your current key first if you want to keep it. Counts are not merged.</p>
+    <form id="dqQuickiesRestoreForm">
+      <label for="dqQuickiesKeyInput" class="dq-count-label">Recovery key</label>
+      <input class="dq-key-input" id="dqQuickiesKeyInput" placeholder="Enter recovery key" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      <button type="submit" class="dq-action dq-primary" id="dqQuickiesRestoreSubmit">Restore Quickies</button>
+    </form>
+    <button type="button" class="dq-back" data-dq-back>Back to My Quickies</button>
+  </div>
+  <p class="dq-status" id="dqQuickiesStatus" role="status" aria-live="polite"></p>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
@@ -4312,18 +4343,10 @@ async function postNote() {
   btn.textContent = 'posting…';
 
   try {
-    const { data, error } = await db
-      .from('notes')
-      .insert([{
-        nickname,
-        body,
-        city: userCity,
-        country: userCountry,
-        on_prompt: onPrompt,
-        device_id: getDeviceId()
-      }])
-      .select()
-      .single();
+    const notePayload = { nickname, body, city: userCity, country: userCountry, on_prompt: onPrompt, device_id: getDeviceId() };
+    const { data, error } = window.DailyQuickies
+      ? await window.DailyQuickies.post(notePayload)
+      : await db.from('notes').insert([notePayload]).select().single();
 
     if (error) {
       if (error.message && error.message.indexOf('rate_limited') !== -1) {
@@ -4665,5 +4688,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
+<script src="quickies.js"></script>
 </body>
 </html>
