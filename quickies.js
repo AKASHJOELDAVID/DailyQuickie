@@ -41,21 +41,147 @@
     if (!unit) return String(n);
     return String(Math.floor(n / unit[0] * 10) / 10) + unit[1];
   }
+  const card = $('dqQuickiesCard');
+  const preview = $('dqQuickiesPreview');
+  const native = $('dqQuickiesNative');
+  const download = $('dqQuickiesDownload');
+  const formats = dialog.querySelectorAll('[data-height]');
+  let shareFile, exportVersion = 0;
+
+  // Only the posting name and the total are drawn. All coordinates use a 1080px width.
+  function draw(canvas) {
+    const ctx = canvas.getContext('2d');
+    const style = getComputedStyle(dialog);
+    const color = token => style.getPropertyValue(token).trim();
+    const story = canvas.height === 1920;
+    const popup = canvas === card;
+    const number = count === null ? '—' : compactCount(count);
+    const label = count === 1 ? 'QUICKIE SO FAR' : 'QUICKIES SO FAR';
+    let name = 'anonymous';
+    try { name = getNicknameForPost().trim() || name; } catch (_) { /* Storage unavailable */ }
+    canvas.setAttribute('aria-label', 'DailyQuickie, ' + (count ?? 'unavailable') + ' ' + label + ', ' + name);
+    ctx.fillStyle = color('--bg');
+    ctx.fillRect(0, 0, 1080, canvas.height);
+    ctx.fillStyle = color('--ink');
+    ctx.textAlign = 'left';
+    const serif = '"Times New Roman", "Liberation Serif", serif';
+    const brandSize = story ? 157 : 139;
+    ctx.font = 'bold ' + brandSize + 'px ' + serif;
+    ctx.letterSpacing = '-7px';
+    const daily = ctx.measureText('Daily').width;
+    const italic = 'italic ' + brandSize + 'px ' + serif;
+    const bold = ctx.font;
+    ctx.font = italic;
+    const brandWidth = daily + ctx.measureText('Quickie').width;
+    const start = -brandWidth / 2;
+    ctx.save();
+    ctx.translate(540, 0);
+    ctx.scale(Math.min(1, 935 / brandWidth), 1);
+    const baseline = story ? 413 : popup ? 132 : 175;
+    ctx.font = bold;
+    ctx.fillText('Daily', start, baseline);
+    ctx.font = italic;
+    ctx.fillText('Quickie', start + daily, baseline);
+    ctx.restore();
+    ctx.letterSpacing = '0px';
+
+    // Fit the ink bounds, including italic overhangs and non-Latin names.
+    function line(text, font, y, width, height, dot = 0) {
+      ctx.font = font;
+      const m = ctx.measureText(text);
+      const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+      const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      const scale = Math.min(width / (w + dot * 1.3), height / h, 1);
+      ctx.save();
+      ctx.translate(540, y);
+      ctx.scale(scale, scale);
+      ctx.fillText(text, m.actualBoundingBoxLeft - (w + dot * 1.3) / 2,
+        (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      if (dot) {
+        ctx.fillStyle = color('--accent');
+        ctx.beginPath();
+        ctx.arc(w / 2 + dot * .15, (h - dot) / 2, dot / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.letterSpacing = '-28px';
+    line(number, '720px ' + serif, story ? 822 : popup ? 450 : 455, 925, story ? 450 : 385, 94);
+    ctx.letterSpacing = '14px';
+    line(label, 'bold 62px Arial, sans-serif', story ? 1150 : 718, 773, 52);
+    ctx.letterSpacing = '-4px';
+    const nameFont = 'italic bold 155px ' + serif;
+    const nameY = story ? 1412 : 907;
+    ctx.font = nameFont;
+    if (ctx.measureText(name).width > 2250 && typeof Intl.Segmenter === 'function') {
+      const letters = Array.from(new Intl.Segmenter().segment(name), item => item.segment);
+      const mid = Math.ceil(letters.length / 2);
+      line(letters.slice(0, mid).join(''), nameFont, nameY - 53, 945, 88);
+      line(letters.slice(mid).join(''), nameFont, nameY + 53, 945, 88);
+    } else {
+      line(name, nameFont, nameY, 945, 154);
+    }
+    ctx.fillStyle = color('--accent');
+    ctx.fillRect(403, story ? 1580 : 1030, 274, 15);
+  }
+
+  function clearExport() {
+    exportVersion++;
+    shareFile = null;
+    native.hidden = download.hidden = true;
+    if (download.href) URL.revokeObjectURL(download.href);
+    download.removeAttribute('href');
+  }
+  function prepareExport(height) {
+    clearExport();
+    const version = exportVersion;
+    status('');
+    formats.forEach(btn => btn.setAttribute('aria-pressed', Number(btn.dataset.height) === height));
+    preview.height = height;
+    draw(preview);
+    preview.toBlob(blob => {
+      if (version !== exportVersion) return;
+      if (!blob) { status('Could not create the PNG. Please try again.'); return; }
+      download.download = height === 1920 ? 'DailyQuickie-story.png' : 'DailyQuickie-square.png';
+      download.href = URL.createObjectURL(blob);
+      download.hidden = false;
+      if (navigator.share && navigator.canShare) {
+        shareFile = new File([blob], download.download, {type:'image/png'});
+        native.hidden = !navigator.canShare({files:[shareFile]});
+      }
+    }, 'image/png');
+  }
+  formats.forEach(btn => btn.addEventListener('click', () => prepareExport(Number(btn.dataset.height))));
+  native.addEventListener('click', async () => {
+    if (!shareFile) return;
+    native.disabled = true;
+    try { await navigator.share({files:[shareFile]}); }
+    catch (error) {
+      if (error.name !== 'AbortError' && activePanel === 'share') status('Sharing unavailable. Download the PNG instead.');
+    } finally { native.disabled = false; }
+  });
   function renderCount(n) {
     count = n;
     const available = n !== null && Number.isSafeInteger(n) && n >= 0;
     const noun = n === 1 ? 'Quickie' : 'Quickies';
     $('dqQuickiesCounterText').textContent = available ? compactCount(n) + ' ' + noun : 'My Quickies';
     counter.setAttribute('aria-label', available ? n.toLocaleString() + ' ' + noun + '; view My Quickies' : 'View My Quickies');
-    $('dqQuickiesExact').textContent = available ? n.toLocaleString() : '—';
-    $('dqQuickiesNoun').textContent = available ? noun : 'Quickies';
+    $('dqQuickiesShare').disabled = !available;
+    if (dialog.open && activePanel === 'main') draw(card);
+    if (activePanel === 'share' && available) prepareExport(preview.height);
     $('dqRestoreWarning').hidden = n === 0;
   }
   function status(text) { $('dqQuickiesStatus').textContent = text || ''; }
   function showPanel(name) {
+    if (activePanel === 'share') clearExport();
     activePanel = name;
+    dialog.scrollTop = 0;
+    $('dqQuickiesSettings').hidden = name !== 'main';
+    $('dqQuickiesBack').hidden = $('dqQuickiesTitle').hidden = name === 'main';
     for (const [panel,id,title] of [
       ['main','dqQuickiesMain','My Quickies'],
+      ['settings','dqQuickiesSettingsPanel','Quickies settings'],
+      ['share','dqQuickiesSharePanel','Share my Quickies'],
       ['save','dqQuickiesSavePanel','Your recovery key'],
       ['restore','dqQuickiesRestorePanel','Restore Quickies']
     ]) {
@@ -63,6 +189,8 @@
       if (panel === name) $('dqQuickiesTitle').textContent = title;
     }
     status('');
+    if (name === 'main' && dialog.open) draw(card);
+    if (name === 'share') prepareExport(1920);
     if (name !== 'save') $('dqQuickiesKey').textContent = '';
     if (name !== 'restore') $('dqQuickiesKeyInput').value = '';
   }
@@ -118,6 +246,7 @@
   function open() {
     showPanel('main');
     if (!dialog.open) dialog.showModal();
+    draw(card);
     refresh();
   }
   function close() {
@@ -134,14 +263,18 @@
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
   });
   dialog.addEventListener('close', () => { showPanel('main'); counter.focus({preventScroll:true}); });
-  dialog.querySelectorAll('[data-dq-back]').forEach(el => el.addEventListener('click', () => { showPanel('main'); refresh(); }));
+  $('dqQuickiesSettings').addEventListener('click', () => showPanel('settings'));
+  $('dqQuickiesShare').addEventListener('click', () => showPanel('share'));
+  $('dqQuickiesBack').addEventListener('click', () => {
+    showPanel(['save','restore'].includes(activePanel) ? 'settings' : 'main');
+  });
   $('dqQuickiesSave').addEventListener('click', async () => {
     const btn = $('dqQuickiesSave');
     btn.disabled = true; status('Preparing your recovery key…');
     try {
       const k = getKey();
       const n = await lookup(k,true);
-      if (!dialog.open || activePanel !== 'main' || getKey() !== k) return;
+      if (!dialog.open || activePanel !== 'settings' || getKey() !== k) return;
       if (n === null) throw new Error('count_unavailable');
       ++revision; renderCount(n); showPanel('save');
       $('dqQuickiesKey').textContent = formatKey(k);
@@ -175,6 +308,7 @@
     finally { btn.disabled = false; }
   });
   window.addEventListener('storage', e => {
+    if (e.key === DQ_NICK_KEY && dialog.open) showPanel('main');
     if (e.key !== storageKey && e.key !== null) return;
     memoryKey = valid(e.newValue) ? e.newValue : null;
     renderCount(null);

@@ -1907,7 +1907,7 @@
       .compose-change-btn, .compose-save-btn { font-size: 9px; padding: 4px 8px; }
     }
   </style>
-  <link rel="stylesheet" href="quickies.css">
+  <link rel="stylesheet" href="quickies.css?v=2">
 </head>
 <body>
 
@@ -2103,21 +2103,38 @@
 </div>
 
 <dialog id="dqQuickiesDialog" class="dq-dialog" aria-labelledby="dqQuickiesTitle">
-  <button type="button" class="dq-close" id="dqQuickiesClose" aria-label="Close My Quickies">×</button>
-  <h2 id="dqQuickiesTitle" class="dq-dialog-heading">My Quickies</h2>
+  <div class="dq-toolbar">
+    <button type="button" id="dqQuickiesSettings" aria-label="Quickies settings">
+      <svg viewBox="0 0 24 24"><path d="M10 2h4l.8 2.3 2.5 1.4 2.4-.4 2 3.4-1.6 2v2.6l1.6 2-2 3.4-2.4-.4-2.5 1.4L14 22h-4l-.8-2.3-2.5-1.4-2.4.4-2-3.4 1.6-2v-2.6l-1.6-2 2-3.4 2.4.4 2.5-1.4Z"/><circle cx="12" cy="12" r="3.3"/></svg>
+    </button>
+    <button type="button" id="dqQuickiesBack" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="m15 3-9 9 9 9"/></svg></button>
+    <button type="button" id="dqQuickiesClose" aria-label="Close My Quickies"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg></button>
+  </div>
+  <h2 id="dqQuickiesTitle" class="dq-dialog-heading" hidden>My Quickies</h2>
   <div id="dqQuickiesMain" class="dq-panel">
-    <div class="dq-count-value" id="dqQuickiesExact" aria-live="polite">0</div>
-    <div class="dq-count-label" id="dqQuickiesNoun">Quickies</div>
-    <p class="dq-description dq-center">One Quickie for every original note you post.</p>
-    <button type="button" class="dq-action" id="dqQuickiesSave"><span>Save recovery key</span><span aria-hidden="true">›</span></button>
-    <button type="button" class="dq-action" id="dqQuickiesRestore"><span>Restore Quickies</span><span aria-hidden="true">›</span></button>
-    <p class="dq-description dq-center">Your Quickies are private and anonymous.</p>
+    <canvas id="dqQuickiesCard" width="1080" height="1080" role="img" aria-live="polite"></canvas>
+    <button type="button" class="dq-action dq-primary" id="dqQuickiesShare" disabled>
+      <svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M3 12v9h18v-9"/></svg>Share my Quickies count
+    </button>
+  </div>
+  <div id="dqQuickiesSettingsPanel" class="dq-panel" hidden>
+    <button type="button" class="dq-action" id="dqQuickiesSave">Save recovery key<span aria-hidden="true">›</span></button>
+    <button type="button" class="dq-action" id="dqQuickiesRestore">Restore Quickies<span aria-hidden="true">›</span></button>
+    <p class="dq-description dq-center">Keep your Quickies across devices.</p>
+  </div>
+  <div id="dqQuickiesSharePanel" class="dq-panel" hidden>
+    <div class="dq-formats">
+      <button type="button" data-height="1920">Story<small>1080 × 1920</small></button>
+      <button type="button" data-height="1080">Square post<small>1080 × 1080</small></button>
+    </div>
+    <canvas id="dqQuickiesPreview" width="1080" height="1920" role="img"></canvas>
+    <button type="button" class="dq-action dq-primary" id="dqQuickiesNative" hidden>Share image</button>
+    <a class="dq-action dq-download" id="dqQuickiesDownload" hidden>Download PNG</a>
   </div>
   <div id="dqQuickiesSavePanel" class="dq-panel" hidden>
     <p class="dq-description">Keep your recovery key somewhere safe to restore your Quickies on another device. Anyone with this key can access your count.</p>
     <code class="dq-key" id="dqQuickiesKey"></code>
     <button type="button" class="dq-action dq-primary" id="dqQuickiesCopy">Copy recovery key</button>
-    <button type="button" class="dq-back" data-dq-back>Back to My Quickies</button>
   </div>
   <div id="dqQuickiesRestorePanel" class="dq-panel" hidden>
     <p class="dq-description">Enter your recovery key to retrieve your lifetime Quickies count.</p>
@@ -2127,7 +2144,6 @@
       <input class="dq-key-input" id="dqQuickiesKeyInput" placeholder="Enter recovery key" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       <button type="submit" class="dq-action dq-primary" id="dqQuickiesRestoreSubmit">Restore Quickies</button>
     </form>
-    <button type="button" class="dq-back" data-dq-back>Back to My Quickies</button>
   </div>
   <p class="dq-status" id="dqQuickiesStatus" role="status" aria-live="polite"></p>
 </dialog>
@@ -4688,6 +4704,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="quickies.js"></script>
+<script src="quickies.js?v=2"></script>
 </body>
 </html>
