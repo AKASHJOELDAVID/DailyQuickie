@@ -1908,7 +1908,7 @@
       .compose-change-btn, .compose-save-btn { font-size: 9px; padding: 4px 8px; }
     }
   </style>
-  <link rel="stylesheet" href="quickies.css?v=5">
+  <link rel="stylesheet" href="quickies.css?v=6">
 </head>
 <body>
 
@@ -2113,7 +2113,7 @@
   </div>
   <h2 id="dqQuickiesTitle" class="dq-dialog-heading" hidden>My Quickies</h2>
   <div id="dqQuickiesMain" class="dq-panel">
-    <canvas id="dqQuickiesCard" width="1080" height="1700" role="img" aria-live="polite"></canvas>
+    <canvas id="dqQuickiesCard" width="1080" height="1630" role="img" aria-live="polite"></canvas>
     <button type="button" class="dq-action dq-primary" id="dqQuickiesShare" disabled>
       <svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M3 12v9h18v-9"/></svg>Share my Quickies count
     </button>
@@ -2122,15 +2122,11 @@
     <button type="button" class="dq-action" id="dqQuickiesSave">Save recovery key<span aria-hidden="true">›</span></button>
     <button type="button" class="dq-action" id="dqQuickiesRestore">Restore Quickies<span aria-hidden="true">›</span></button>
     <p class="dq-description dq-center">Keep your Quickies across devices.</p>
+    <p class="dq-description">Period tracking began on 17 December 2026 (Melbourne time). Earlier notes count toward a period only when their posting date is known. Your lifetime total includes all your Quickies.</p>
   </div>
   <div id="dqQuickiesSharePanel" class="dq-panel" hidden>
     <div id="dqQuickiesChoices" role="radiogroup" aria-label="Statistics to share"></div>
-    <p id="dqPartial" hidden>* Partial since tracking began</p>
-    <div class="dq-formats">
-      <button type="button" data-height="1920">Story</button>
-      <button type="button" data-height="1080">Square</button>
-    </div>
-    <canvas id="dqQuickiesPreview" hidden width="1080" height="1920" role="img"></canvas>
+    <canvas id="dqQuickiesPreview" hidden width="1080" height="1080" role="img"></canvas>
     <button type="button" class="dq-action dq-primary" id="dqQuickiesNative" hidden>Share</button>
     <a class="dq-action dq-download" id="dqQuickiesDownload" hidden>Download image</a>
   </div>
@@ -4363,12 +4359,13 @@ async function postNote() {
 
   try {
     const notePayload = { nickname, body, city: userCity, country: userCountry, on_prompt: onPrompt, device_id: getDeviceId() };
-    const { data, error } = window.DailyQuickies
-      ? await window.DailyQuickies.post(notePayload)
-      : await db.from('notes').insert([notePayload]).select().single();
+    // A direct insert would publish the note without crediting its counters.
+    const { data, error } = await window.DailyQuickies.post(notePayload);
 
     if (error) {
-      if (error.message && error.message.indexOf('rate_limited') !== -1) {
+      if (error.code === 'PGRST202') {
+        errorMsg.textContent = 'posting is temporarily unavailable — try again';
+      } else if (error.message && error.message.indexOf('rate_limited') !== -1) {
         errorMsg.textContent = 'take a breath — one more quickie in a few seconds';
       } else {
         errorMsg.textContent = 'something went wrong — check your config';
@@ -4707,6 +4704,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="quickies.js?v=5"></script>
+<script src="quickies.js?v=6"></script>
 </body>
 </html>

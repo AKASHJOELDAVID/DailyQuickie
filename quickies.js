@@ -45,7 +45,6 @@
   const preview = $('dqQuickiesPreview');
   const native = $('dqQuickiesNative');
   const download = $('dqQuickiesDownload');
-  const formats = dialog.querySelectorAll('[data-height]');
   let shareFile, exportVersion = 0;
 
   const periods = ['today', 'week', 'month', 'year'];
@@ -63,12 +62,11 @@
       const key = input.value;
       input.disabled = !stats && key !== 'total';
       row.lastChild.textContent = key === 'all' ? '' : key === 'total' ? compactCount(count)
-        : stats ? compactCount(stats[key]) + (stats.partial.includes(key) ? '*' : '') : '—';
+        : stats ? compactCount(stats[key]) : '—';
     }
-    $('dqPartial').hidden = !stats?.partial.length;
     if (!choices.querySelector(':checked:enabled')) choices.querySelector(stats ? 'input' : '[value="total"]').checked = true;
   }
-  choices.addEventListener('change', () => prepareExport(preview.height));
+  choices.addEventListener('change', () => prepareExport());
 
   // Draw only the selected totals and display name. No identifiers or note metadata.
   function draw(canvas) {
@@ -76,47 +74,44 @@
     const style = getComputedStyle(dialog);
     const theme = token => style.getPropertyValue(token).trim();
     const popup = canvas === card;
-    if (popup) canvas.height = stats?.partial.length ? 1700 : 1630;
-    const story = canvas.height === 1920;
     const choice = popup ? 'all' : choices.querySelector(':checked').value;
     const grid = choice === 'all';
     const lifetime = grid || choice === 'total';
     const value = lifetime ? count : stats[choice];
     const label = (value === 1 ? 'QUICKIE ' : 'QUICKIES ') + (lifetime ? 'SO FAR' : titles[choice].toUpperCase());
-    const partial = stats?.partial || [];
-    const warn = grid ? partial.length > 0 : partial.includes(choice);
     let name = 'anonymous';
     try { name = getNicknameForPost().trim() || name; } catch (_) { /* Storage unavailable */ }
-    const detail = grid ? periods.map(k => titles[k] + ' ' + (stats?.[k] ?? 'unavailable') + (partial.includes(k) ? ' (partial)' : '')).join(', ') : '';
-    canvas.setAttribute('aria-label', ['DailyQuickie', (value ?? 'unavailable') + ' ' + label, detail, name,
-      warn ? '* Partial period since tracking began' : ''].filter(Boolean).join(', '));
+    const detail = grid ? periods.map(k => titles[k] + ' ' + (stats?.[k] ?? 'unavailable')).join(', ') : '';
+    canvas.setAttribute('aria-label', ['DailyQuickie', (value ?? 'unavailable') + ' ' + label, detail, name].filter(Boolean).join(', '));
     const serif = theme('--serif'), mono = theme('--mono');
     // The site's serif has old-style figures (1 looks like I). Keep lining numerals.
     const digits = '"Times New Roman", "Liberation Serif", serif';
     ctx.fillStyle = theme('--bg');
     ctx.fillRect(0, 0, 1080, canvas.height);
     ctx.save();
-    if (grid && !popup) {
-      if (story) { ctx.translate(32, 170); ctx.scale(.94, .94); }
-      else { ctx.translate(216, 34); ctx.scale(.6, .6); }
-    }
     ctx.fillStyle = theme('--ink');
     ctx.textAlign = 'left';
-    const brandSize = grid ? 105 : story ? 121 : 125;
+    const brandSize = popup ? 105 : grid ? 92 : 121;
     ctx.letterSpacing = '-2px';
     ctx.font = '600 ' + brandSize + 'px ' + serif;
     const upright = ctx.font;
-    const daily = ctx.measureText('Daily').width;
-    const italic = 'italic ' + brandSize + 'px ' + serif;
-    ctx.font = italic;
-    const brandWidth = daily + ctx.measureText('Quickie').width;
+    const daily = ctx.measureText('Daily');
+    ctx.font = 'italic ' + brandSize + 'px ' + serif;
+    const italic = ctx.font;
+    const quickie = ctx.measureText('Quickie');
+    const brandWidth = daily.actualBoundingBoxLeft + daily.width + quickie.actualBoundingBoxRight;
+    const start = daily.actualBoundingBoxLeft - brandWidth / 2;
+    const scale = Math.min(1, (popup ? 500 : 610) / brandWidth);
+    // Pin the top of the wordmark and bottom of the underline to equal margins.
+    const margin = grid ? 80 : 100;
+    const baseline = margin + scale * Math.max(daily.actualBoundingBoxAscent, quickie.actualBoundingBoxAscent);
     ctx.save();
-    ctx.translate(540, grid ? 142 : story ? 375 : 210);
-    ctx.scale(Math.min(1, (grid ? 500 : 610) / brandWidth), 1);
+    ctx.translate(540, popup ? 142 : baseline);
+    ctx.scale(scale, scale);
     ctx.font = upright;
-    ctx.fillText('Daily', -brandWidth / 2, 0);
+    ctx.fillText('Daily', start, 0);
     ctx.font = italic;
-    ctx.fillText('Quickie', daily - brandWidth / 2, 0);
+    ctx.fillText('Quickie', start + daily.width, 0);
     ctx.restore();
     // Fit the ink bounds, including italic overhangs and non-Latin names.
     function line(text, font, y, width, height, dot = 0) {
@@ -139,49 +134,48 @@
       ctx.restore();
     }
     ctx.letterSpacing = '-16px';
-    line(value === null ? '—' : compactCount(value), '690px ' + digits, grid ? 432 : story ? 826 : 490,
-      915, grid ? 300 : story ? 380 : 328, 78);
+    line(value === null ? '—' : compactCount(value), '690px ' + digits,
+      popup ? 432 : grid ? 310 : 484, popup ? 915 : 880, popup ? 300 : grid ? 205 : 324, 78);
     ctx.fillStyle = theme('--ink2');
-    ctx.letterSpacing = grid ? '10px' : '12px';
-    line(label + (!grid && warn ? '*' : ''), (grid ? 52 : 61) + 'px ' + mono,
-      grid ? 682 : story ? 1170 : 755, 938, 62);
+    ctx.letterSpacing = popup ? '10px' : grid ? '8px' : '12px';
+    line(label, (popup ? 52 : grid ? 43 : 59) + 'px ' + mono,
+      popup ? 682 : grid ? 465 : 742, popup ? 938 : 880, 62);
     if (grid) {
+      const top = popup ? 776 : 514;
+      const row = popup ? 310 : 152;
+      const half = popup ? 472 : 460;
       ctx.fillStyle = theme('--border3');
-      for (const y of [775,1085,1395]) ctx.fillRect(68,y,944,3);
-      for (const y of [850,1160]) ctx.fillRect(539,y,2,170);
+      for (let i = 0; i <= 2; i++) ctx.fillRect(540 - half, top + row * i - 1, half * 2, 2);
+      for (let i = 0; i < 2; i++) ctx.fillRect(539, top + row * i + row * .2, 2, row * .6);
       periods.forEach((key,i) => {
         ctx.save();
-        ctx.translate(i % 2 ? 237 : -237, i < 2 ? 0 : 310);
-        ctx.letterSpacing = '-5px';
+        ctx.translate((i % 2 - .5) * half, top + Math.floor(i / 2) * row);
+        ctx.letterSpacing = popup ? '-5px' : '-3px';
         ctx.fillStyle = theme('--ink');
-        line(stats ? compactCount(stats[key]) : '—', '126px ' + digits, 895, 415, 91);
-        ctx.letterSpacing = '7px';
+        line(stats ? compactCount(stats[key]) : '—', (popup ? 126 : 88) + 'px ' + digits, row * .38, 414, popup ? 91 : 60);
+        ctx.letterSpacing = popup ? '7px' : '5px';
         ctx.fillStyle = theme('--ink2');
-        line(titles[key].toUpperCase() + (partial.includes(key) ? '*' : ''), '42px ' + mono, 1001, 422, 42);
+        line(titles[key].toUpperCase(), (popup ? 42 : 32) + 'px ' + mono, row * .74, 414, 42);
         ctx.restore();
       });
     }
     ctx.fillStyle = theme('--ink');
     ctx.letterSpacing = '0px';
-    const nameFont = 'italic ' + (grid ? 99 : story ? 135 : 105) + 'px ' + serif;
-    const nameY = grid ? 1500 : story ? 1460 : 888;
+    const nameFont = 'italic ' + (popup ? 99 : grid ? 86 : 105) + 'px ' + serif;
+    const nameY = popup ? 1500 : grid ? 906 : 885;
     ctx.font = nameFont;
     if (ctx.measureText(name).width > 1270 && typeof Intl.Segmenter === 'function') {
       const letters = Array.from(new Intl.Segmenter().segment(name), item => item.segment);
       const mid = Math.ceil(letters.length / 2);
-      const gap = grid ? 39 : story ? 54 : 36;
-      line(letters.slice(0, mid).join(''), nameFont, nameY - gap, 930, gap * 1.65);
-      line(letters.slice(mid).join(''), nameFont, nameY + gap, 930, gap * 1.65);
+      const gap = popup ? 39 : grid ? 34 : 36;
+      line(letters.slice(0, mid).join(''), nameFont, nameY - gap, 880, gap * 1.65);
+      line(letters.slice(mid).join(''), nameFont, nameY + gap, 880, gap * 1.65);
     } else {
-      line(name, nameFont, nameY, 930, grid ? 102 : story ? 120 : 96);
+      line(name, nameFont, nameY, 880, popup ? 102 : grid ? 81 : 96);
     }
     ctx.fillStyle = theme('--accent');
-    const rule = grid ? 194 : story ? 270 : 158;
-    ctx.fillRect(540 - rule / 2, grid ? 1591 : story ? 1580 : 974, rule, 6);
-    if (warn) {
-      ctx.fillStyle = theme('--ink2');
-      line('* Partial since tracking began', (grid ? 36 : 33) + 'px ' + mono, grid ? 1650 : story ? 1670 : 1030, 965, 40);
-    }
+    const rule = popup ? 194 : 158;
+    ctx.fillRect(540 - rule / 2, popup ? 1591 : 1080 - margin - 6, rule, 6);
     ctx.restore();
   }
 
@@ -189,7 +183,7 @@
   document.fonts.addEventListener('loadingdone', () => {
     if (!dialog.open) return;
     if (activePanel === 'main') draw(card);
-    if (activePanel === 'share') prepareExport(preview.height);
+    if (activePanel === 'share') prepareExport();
   });
 
   function clearExport() {
@@ -199,18 +193,16 @@
     if (download.href) URL.revokeObjectURL(download.href);
     download.removeAttribute('href');
   }
-  function prepareExport(height) {
+  function prepareExport() {
     updateChoices();
     clearExport();
     const version = exportVersion;
     status('');
-    formats.forEach(btn => btn.setAttribute('aria-pressed', Number(btn.dataset.height) === height));
-    preview.height = height;
     draw(preview);
     preview.toBlob(blob => {
       if (version !== exportVersion) return;
       if (!blob) { status('Could not create the PNG. Please try again.'); return; }
-      download.download = height === 1920 ? 'DailyQuickie-story.png' : 'DailyQuickie-square.png';
+      download.download = 'DailyQuickie-' + choices.querySelector(':checked').value + '.png';
       download.href = URL.createObjectURL(blob);
       download.hidden = false;
       if (navigator.share && navigator.canShare) {
@@ -219,7 +211,6 @@
       }
     }, 'image/png');
   }
-  formats.forEach(btn => btn.addEventListener('click', () => prepareExport(Number(btn.dataset.height))));
   native.addEventListener('click', async () => {
     if (!shareFile) return;
     native.disabled = true;
@@ -236,7 +227,7 @@
     counter.setAttribute('aria-label', available ? n.toLocaleString() + ' ' + noun + '; view My Quickies' : 'View My Quickies');
     $('dqQuickiesShare').disabled = !available;
     if (dialog.open && activePanel === 'main') draw(card);
-    if (activePanel === 'share' && available) prepareExport(preview.height);
+    if (activePanel === 'share' && available) prepareExport();
     $('dqRestoreWarning').hidden = n === 0;
   }
   function status(text) { $('dqQuickiesStatus').textContent = text || ''; }
@@ -260,7 +251,7 @@
     if (name === 'main' && dialog.open) draw(card);
     if (name === 'share') {
       choices.querySelector(stats ? 'input' : '[value="total"]').checked = true;
-      prepareExport(1920);
+      prepareExport();
     }
     if (name !== 'save') $('dqQuickiesKey').textContent = '';
     if (name !== 'restore') $('dqQuickiesKeyInput').value = '';
@@ -279,7 +270,7 @@
     try {
       k = getKey();
       const {data, error} = await db.rpc('dq_quickies_stats', {p_key:k});
-      const next = error ? null : data ?? {total:0, today:0, week:0, month:0, year:0, partial:[]};
+      const next = error ? null : data ?? {total:0, today:0, week:0, month:0, year:0};
       const n = next ? next.total : await lookup(k);
       if (r !== revision || getKey() !== k) return;
       stats = next;
@@ -291,26 +282,14 @@
     }
   }
   async function post(note) {
-    let k;
-    try { k = getKey(); } catch (_) {
-      // If secure randomness is unavailable, the original posting flow still works.
-      return db.from('notes').insert([note]).select().single();
-    }
+    const k = getKey();
     posting++;
     try {
       const { data, error } = await db.rpc('dq_quickies_post', {
         p_key: k, p_nickname: note.nickname, p_body: note.body, p_city: note.city,
         p_country: note.country, p_on_prompt: note.on_prompt, p_device_id: note.device_id
       });
-      if (error) {
-        // A missing RPC means it never executed; safe fallback for cached/mismatched versions.
-        // Never retry a timeout or ambiguous server error as a direct insert.
-        if (error.code === 'PGRST202') {
-          status('Quickies are temporarily unavailable.');
-          return db.from('notes').insert([note]).select().single();
-        }
-        return {data:null,error};
-      }
+      if (error) return {data:null,error};
       const n = Number(data.quickies);
       if (getKey() === k) {
         ++revision;

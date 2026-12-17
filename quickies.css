@@ -42,10 +42,10 @@
 #dqQuickiesCard { display: block; width: 100cqw; margin: 0 -7cqw 2.6cqw; }
 .dq-dialog-heading { font: 400 clamp(25px,8cqw,31px)/1.15 var(--serif); text-align: center; margin: 1cqw 3cqw 9cqw; }
 #dqQuickiesSettingsPanel { min-height: 64cqw; }
-#dqQuickiesSettingsPanel .dq-description { margin-top: 5.5cqw; font: 400 clamp(11px,3.4cqw,13px)/1.5 var(--mono); }
+#dqQuickiesSettingsPanel .dq-center { margin-top: 5.5cqw; font: 400 clamp(11px,3.4cqw,13px)/1.5 var(--mono); }
 .dq-description { font: 400 14px/1.5 var(--sans); color: var(--ink2); margin: 14px 0; }
 .dq-center { text-align: center; }
-.dq-action, .dq-formats button {
+.dq-action {
   display: flex; align-items: center; justify-content: space-between; width: 100%;
   padding: 0 4cqw; min-height: max(44px, 12.5cqw); color: inherit;
   border: 1px solid var(--border3); background: transparent; border-radius: 8px;
@@ -53,8 +53,7 @@
 }
 .dq-action + .dq-action { margin-top: 3cqw; }
 .dq-action span { font-size: 0; width: 10px; height: 10px; border: solid var(--ink2); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
-.dq-action:hover, .dq-formats button[aria-pressed=true] { background: var(--bg3); }
-.dq-formats button[aria-pressed=true] { border-color: var(--accent); }
+.dq-action:hover { background: var(--bg3); }
 .dq-primary, .dq-download {
   justify-content: center; gap: 10px; min-height: 40px;
   font: 400 clamp(13px,3.9cqw,15px)/1.25 var(--sans); text-decoration: none;
@@ -93,16 +92,6 @@
 #dqQuickiesChoices label span:last-child { margin-left: auto; }
 #dqQuickiesChoices label:has(:disabled) { color: var(--ink2); cursor: default; }
 #dqQuickiesChoices input { width: 19px; height: 19px; accent-color: var(--accent); flex: none; }
-#dqPartial { color: var(--ink2); font: 12px/1.4 var(--sans); margin-top: 8px; }
-.dq-formats { display: flex; margin: 6cqw 0; }
-.dq-formats button[data-height] {
-  justify-content: center; gap: 10px; border-radius: 0 8px 8px 0;
-  font: 400 clamp(18px,5.5cqw,22px) var(--serif);
-}
-.dq-formats button[data-height]:first-child { border-radius: 8px 0 0 8px; }
-.dq-formats button[data-height]::before {
-  content: ''; width: 13px; height: 13px; border: 1px solid var(--ink2); border-radius: 50%;
-}
-.dq-formats button[aria-pressed=true]::before { background: var(--accent); border-color: var(--bg); }
+#dqQuickiesChoices { margin-bottom: 16px; }
 #dqQuickiesDownload { text-decoration: underline; text-underline-offset: 4px; color: var(--ink2); border: 0; }
-#dqQuickiesNative + #dqQuickiesDownload { margin-top: 1cqw; }
+#dqQuickiesNative:not([hidden]) + #dqQuickiesDownload { margin-top: 1cqw; }
