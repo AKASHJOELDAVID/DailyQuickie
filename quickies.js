@@ -48,44 +48,76 @@
   const formats = dialog.querySelectorAll('[data-height]');
   let shareFile, exportVersion = 0;
 
-  // Only the posting name and the total are drawn. All coordinates use a 1080px width.
+  const periods = ['today', 'week', 'month', 'year'];
+  const titles = {today:'Today', week:'This week', month:'This month', year:'This year', total:'All time', all:'All my Quickies stats'};
+  let stats = null;
+  const choices = $('dqQuickiesChoices');
+  for (const [key,title] of Object.entries(titles)) {
+    const row = document.createElement('label');
+    row.innerHTML = '<input type="radio" name="dqPeriod" value="' + key + '"><span>' + title + '</span><span></span>';
+    choices.append(row);
+  }
+  function updateChoices() {
+    for (const row of choices.children) {
+      const input = row.firstChild;
+      const key = input.value;
+      input.disabled = !stats && key !== 'total';
+      row.lastChild.textContent = key === 'all' ? '' : key === 'total' ? compactCount(count)
+        : stats ? compactCount(stats[key]) + (stats.partial.includes(key) ? '*' : '') : '—';
+    }
+    $('dqPartial').hidden = !stats?.partial.length;
+    if (!choices.querySelector(':checked:enabled')) choices.querySelector(stats ? 'input' : '[value="total"]').checked = true;
+  }
+  choices.addEventListener('change', () => prepareExport(preview.height));
+
+  // Draw only the selected totals and display name. No identifiers or note metadata.
   function draw(canvas) {
     const ctx = canvas.getContext('2d');
     const style = getComputedStyle(dialog);
-    const color = token => style.getPropertyValue(token).trim();
-    const story = canvas.height === 1920;
+    const theme = token => style.getPropertyValue(token).trim();
     const popup = canvas === card;
-    const number = count === null ? '—' : compactCount(count);
-    const label = count === 1 ? 'QUICKIE SO FAR' : 'QUICKIES SO FAR';
+    if (popup) canvas.height = stats?.partial.length ? 1700 : 1630;
+    const story = canvas.height === 1920;
+    const choice = popup ? 'all' : choices.querySelector(':checked').value;
+    const grid = choice === 'all';
+    const lifetime = grid || choice === 'total';
+    const value = lifetime ? count : stats[choice];
+    const label = (value === 1 ? 'QUICKIE ' : 'QUICKIES ') + (lifetime ? 'SO FAR' : titles[choice].toUpperCase());
+    const partial = stats?.partial || [];
+    const warn = grid ? partial.length > 0 : partial.includes(choice);
     let name = 'anonymous';
     try { name = getNicknameForPost().trim() || name; } catch (_) { /* Storage unavailable */ }
-    canvas.setAttribute('aria-label', 'DailyQuickie, ' + (count ?? 'unavailable') + ' ' + label + ', ' + name);
-    ctx.fillStyle = color('--bg');
+    const detail = grid ? periods.map(k => titles[k] + ' ' + (stats?.[k] ?? 'unavailable') + (partial.includes(k) ? ' (partial)' : '')).join(', ') : '';
+    canvas.setAttribute('aria-label', ['DailyQuickie', (value ?? 'unavailable') + ' ' + label, detail, name,
+      warn ? '* Partial period since tracking began' : ''].filter(Boolean).join(', '));
+    const serif = theme('--serif'), mono = theme('--mono');
+    // The site's serif has old-style figures (1 looks like I). Keep lining numerals.
+    const digits = '"Times New Roman", "Liberation Serif", serif';
+    ctx.fillStyle = theme('--bg');
     ctx.fillRect(0, 0, 1080, canvas.height);
-    ctx.fillStyle = color('--ink');
+    ctx.save();
+    if (grid && !popup) {
+      if (story) { ctx.translate(32, 170); ctx.scale(.94, .94); }
+      else { ctx.translate(216, 34); ctx.scale(.6, .6); }
+    }
+    ctx.fillStyle = theme('--ink');
     ctx.textAlign = 'left';
-    const serif = '"Times New Roman", "Liberation Serif", serif';
-    const brandSize = popup ? 102 : story ? 154 : 125;
-    const brand = '"Cormorant Garamond", ' + serif;
-    ctx.font = '600 ' + brandSize + 'px ' + brand;
+    const brandSize = grid ? 105 : story ? 121 : 125;
     ctx.letterSpacing = '-2px';
-    const daily = ctx.measureText('Daily').width;
-    const italic = 'italic ' + brandSize + 'px ' + brand;
+    ctx.font = '600 ' + brandSize + 'px ' + serif;
     const upright = ctx.font;
+    const daily = ctx.measureText('Daily').width;
+    const italic = 'italic ' + brandSize + 'px ' + serif;
     ctx.font = italic;
     const brandWidth = daily + ctx.measureText('Quickie').width;
-    const start = -brandWidth / 2;
     ctx.save();
-    ctx.translate(540, 0);
-    ctx.scale(Math.min(1, (popup ? 470 : story ? 730 : 590) / brandWidth), 1);
-    const baseline = popup ? 92 : story ? 483 : 232;
+    ctx.translate(540, grid ? 142 : story ? 375 : 210);
+    ctx.scale(Math.min(1, (grid ? 500 : 610) / brandWidth), 1);
     ctx.font = upright;
-    ctx.fillText('Daily', start, baseline);
+    ctx.fillText('Daily', -brandWidth / 2, 0);
     ctx.font = italic;
-    ctx.fillText('Quickie', start + daily, baseline);
+    ctx.fillText('Quickie', daily - brandWidth / 2, 0);
     ctx.restore();
-    ctx.letterSpacing = '0px';
-
     // Fit the ink bounds, including italic overhangs and non-Latin names.
     function line(text, font, y, width, height, dot = 0) {
       ctx.font = font;
@@ -99,38 +131,58 @@
       ctx.fillText(text, m.actualBoundingBoxLeft - (w + dot * 1.3) / 2,
         (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
       if (dot) {
-        ctx.fillStyle = color('--accent');
+        ctx.fillStyle = theme('--accent');
         ctx.beginPath();
         ctx.arc(w / 2 + dot * .15, (h - dot) / 2, dot / 2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     }
-    // Match the visual rhythm of each format without stretching the artwork.
     ctx.letterSpacing = '-16px';
-    line(number, '690px ' + serif, popup ? 310 : story ? 884 : 503,
-      popup ? 825 : 948, popup ? 275 : story ? 431 : 340, 81);
-    ctx.fillStyle = color('--ink2');
-    ctx.letterSpacing = popup ? '9px' : story ? '13px' : '11px';
-    const labelSize = popup ? 50 : story ? 80 : 61;
-    line(label, labelSize + 'px "DM Mono", monospace', popup ? 522 : story ? 1230 : 762, story ? 910 : 755, labelSize);
-    ctx.fillStyle = color('--ink');
+    line(value === null ? '—' : compactCount(value), '690px ' + digits, grid ? 432 : story ? 826 : 490,
+      915, grid ? 300 : story ? 380 : 328, 78);
+    ctx.fillStyle = theme('--ink2');
+    ctx.letterSpacing = grid ? '10px' : '12px';
+    line(label + (!grid && warn ? '*' : ''), (grid ? 52 : 61) + 'px ' + mono,
+      grid ? 682 : story ? 1170 : 755, 938, 62);
+    if (grid) {
+      ctx.fillStyle = theme('--border3');
+      for (const y of [775,1085,1395]) ctx.fillRect(68,y,944,3);
+      for (const y of [850,1160]) ctx.fillRect(539,y,2,170);
+      periods.forEach((key,i) => {
+        ctx.save();
+        ctx.translate(i % 2 ? 237 : -237, i < 2 ? 0 : 310);
+        ctx.letterSpacing = '-5px';
+        ctx.fillStyle = theme('--ink');
+        line(stats ? compactCount(stats[key]) : '—', '126px ' + digits, 895, 415, 91);
+        ctx.letterSpacing = '7px';
+        ctx.fillStyle = theme('--ink2');
+        line(titles[key].toUpperCase() + (partial.includes(key) ? '*' : ''), '42px ' + mono, 1001, 422, 42);
+        ctx.restore();
+      });
+    }
+    ctx.fillStyle = theme('--ink');
     ctx.letterSpacing = '0px';
-    const nameFont = 'italic ' + (popup ? 86 : story ? 135 : 111) + 'px ' + brand;
-    const nameY = popup ? 622 : story ? 1441 : 902;
+    const nameFont = 'italic ' + (grid ? 99 : story ? 135 : 105) + 'px ' + serif;
+    const nameY = grid ? 1500 : story ? 1460 : 888;
     ctx.font = nameFont;
     if (ctx.measureText(name).width > 1270 && typeof Intl.Segmenter === 'function') {
       const letters = Array.from(new Intl.Segmenter().segment(name), item => item.segment);
       const mid = Math.ceil(letters.length / 2);
-      const gap = popup ? 27 : story ? 55 : 38;
+      const gap = grid ? 39 : story ? 54 : 36;
       line(letters.slice(0, mid).join(''), nameFont, nameY - gap, 930, gap * 1.65);
       line(letters.slice(mid).join(''), nameFont, nameY + gap, 930, gap * 1.65);
     } else {
-      line(name, nameFont, nameY, 930, popup ? 77 : story ? 120 : 96);
+      line(name, nameFont, nameY, 930, grid ? 102 : story ? 120 : 96);
     }
-    ctx.fillStyle = color('--accent');
-    const rule = popup ? 84 : story ? 150 : 114;
-    ctx.fillRect(540 - rule / 2, popup ? 687 : story ? 1559 : 974, rule, popup ? 4 : 6);
+    ctx.fillStyle = theme('--accent');
+    const rule = grid ? 194 : story ? 270 : 158;
+    ctx.fillRect(540 - rule / 2, grid ? 1591 : story ? 1580 : 974, rule, 6);
+    if (warn) {
+      ctx.fillStyle = theme('--ink2');
+      line('* Partial since tracking began', (grid ? 36 : 33) + 'px ' + mono, grid ? 1650 : story ? 1670 : 1030, 965, 40);
+    }
+    ctx.restore();
   }
 
   // Canvas text needs a redraw if web fonts arrive after the first paint.
@@ -148,6 +200,7 @@
     download.removeAttribute('href');
   }
   function prepareExport(height) {
+    updateChoices();
     clearExport();
     const version = exportVersion;
     status('');
@@ -196,7 +249,7 @@
     for (const [panel,id,title] of [
       ['main','dqQuickiesMain','My Quickies'],
       ['settings','dqQuickiesSettingsPanel','Quickies settings'],
-      ['share','dqQuickiesSharePanel','Share my Quickies'],
+      ['share','dqQuickiesSharePanel','Share my Quickies count'],
       ['save','dqQuickiesSavePanel','Your recovery key'],
       ['restore','dqQuickiesRestorePanel','Restore Quickies']
     ]) {
@@ -205,7 +258,10 @@
     }
     status('');
     if (name === 'main' && dialog.open) draw(card);
-    if (name === 'share') prepareExport(1920);
+    if (name === 'share') {
+      choices.querySelector(stats ? 'input' : '[value="total"]').checked = true;
+      prepareExport(1920);
+    }
     if (name !== 'save') $('dqQuickiesKey').textContent = '';
     if (name !== 'restore') $('dqQuickiesKeyInput').value = '';
   }
@@ -222,8 +278,13 @@
     let k;
     try {
       k = getKey();
-      const n = await lookup(k);
-      if (r === revision && getKey() === k) renderCount(n === null ? 0 : n);
+      const {data, error} = await db.rpc('dq_quickies_stats', {p_key:k});
+      const next = error ? null : data ?? {total:0, today:0, week:0, month:0, year:0, partial:[]};
+      const n = next ? next.total : await lookup(k);
+      if (r !== revision || getKey() !== k) return;
+      stats = next;
+      renderCount(n ?? 0);
+      if (error && dialog.open && activePanel === 'main') status('Period counts are temporarily unavailable.');
     } catch (_) {
       if (r === revision && count === null) renderCount(null);
       if (dialog.open && activePanel === 'main') status('Quickies could not load. Please try again.');
@@ -253,7 +314,11 @@
       const n = Number(data.quickies);
       if (getKey() === k) {
         ++revision;
-        if (Number.isSafeInteger(n) && n >= 0) renderCount(n);
+        if (Number.isSafeInteger(n) && n >= 0) {
+          stats = null;
+          renderCount(n);
+          refresh();
+        }
       }
       return {data:data.note,error:null};
     } finally { posting--; }
@@ -317,7 +382,7 @@
       if (!dialog.open || activePanel !== 'restore') return;
       if (n === null) { status('Recovery key not found. Check the key and try again.'); return; }
       if (posting) { status('Wait for your note to finish posting, then try again.'); return; }
-      ++revision; setKey(k); renderCount(n); showPanel('main');
+      ++revision; setKey(k); stats = null; renderCount(n); showPanel('main'); refresh();
       status('Your Quickies have been restored.');
     } catch (_) { status('Could not restore your Quickies. Please try again.'); }
     finally { btn.disabled = false; }
@@ -326,6 +391,7 @@
     if (e.key === DQ_NICK_KEY && dialog.open) showPanel('main');
     if (e.key !== storageKey && e.key !== null) return;
     memoryKey = valid(e.newValue) ? e.newValue : null;
+    stats = null;
     renderCount(null);
     if (dialog.open) showPanel('main');
     refresh();

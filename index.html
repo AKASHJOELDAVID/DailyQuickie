@@ -25,7 +25,8 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    :root {
+    /* Keep Quickies cards and exports on the site's light theme in either mode. */
+    :root, .dq-dialog {
       --bg: #f9f7f4;
       --bg2: #f2efe9;
       --bg3: #eae6de;
@@ -1907,7 +1908,7 @@
       .compose-change-btn, .compose-save-btn { font-size: 9px; padding: 4px 8px; }
     }
   </style>
-  <link rel="stylesheet" href="quickies.css?v=4">
+  <link rel="stylesheet" href="quickies.css?v=5">
 </head>
 <body>
 
@@ -2112,7 +2113,7 @@
   </div>
   <h2 id="dqQuickiesTitle" class="dq-dialog-heading" hidden>My Quickies</h2>
   <div id="dqQuickiesMain" class="dq-panel">
-    <canvas id="dqQuickiesCard" width="1080" height="710" role="img" aria-live="polite"></canvas>
+    <canvas id="dqQuickiesCard" width="1080" height="1700" role="img" aria-live="polite"></canvas>
     <button type="button" class="dq-action dq-primary" id="dqQuickiesShare" disabled>
       <svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M3 12v9h18v-9"/></svg>Share my Quickies count
     </button>
@@ -2123,13 +2124,15 @@
     <p class="dq-description dq-center">Keep your Quickies across devices.</p>
   </div>
   <div id="dqQuickiesSharePanel" class="dq-panel" hidden>
+    <div id="dqQuickiesChoices" role="radiogroup" aria-label="Statistics to share"></div>
+    <p id="dqPartial" hidden>* Partial since tracking began</p>
     <div class="dq-formats">
-      <button type="button" data-height="1920">Story<small>1080 × 1920</small></button>
-      <button type="button" data-height="1080">Square post<small>1080 × 1080</small></button>
+      <button type="button" data-height="1920">Story</button>
+      <button type="button" data-height="1080">Square</button>
     </div>
-    <canvas id="dqQuickiesPreview" width="1080" height="1920" role="img"></canvas>
-    <button type="button" class="dq-action dq-primary" id="dqQuickiesNative" hidden>Share image</button>
-    <a class="dq-action dq-download" id="dqQuickiesDownload" hidden>Download PNG</a>
+    <canvas id="dqQuickiesPreview" hidden width="1080" height="1920" role="img"></canvas>
+    <button type="button" class="dq-action dq-primary" id="dqQuickiesNative" hidden>Share</button>
+    <a class="dq-action dq-download" id="dqQuickiesDownload" hidden>Download image</a>
   </div>
   <div id="dqQuickiesSavePanel" class="dq-panel" hidden>
     <p class="dq-description">Keep your recovery key somewhere safe to restore your Quickies on another device. Anyone with this key can access your count.</p>
@@ -4704,6 +4707,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="quickies.js?v=3"></script>
+<script src="quickies.js?v=5"></script>
 </body>
 </html>
