@@ -65,20 +65,21 @@
     ctx.fillStyle = color('--ink');
     ctx.textAlign = 'left';
     const serif = '"Times New Roman", "Liberation Serif", serif';
-    const brandSize = story ? 157 : 139;
-    ctx.font = 'bold ' + brandSize + 'px ' + serif;
-    ctx.letterSpacing = '-7px';
+    const brandSize = popup ? 102 : story ? 154 : 125;
+    const brand = '"Cormorant Garamond", ' + serif;
+    ctx.font = '600 ' + brandSize + 'px ' + brand;
+    ctx.letterSpacing = '-2px';
     const daily = ctx.measureText('Daily').width;
-    const italic = 'italic ' + brandSize + 'px ' + serif;
-    const bold = ctx.font;
+    const italic = 'italic ' + brandSize + 'px ' + brand;
+    const upright = ctx.font;
     ctx.font = italic;
     const brandWidth = daily + ctx.measureText('Quickie').width;
     const start = -brandWidth / 2;
     ctx.save();
     ctx.translate(540, 0);
-    ctx.scale(Math.min(1, 935 / brandWidth), 1);
-    const baseline = story ? 413 : popup ? 132 : 175;
-    ctx.font = bold;
+    ctx.scale(Math.min(1, (popup ? 470 : story ? 730 : 590) / brandWidth), 1);
+    const baseline = popup ? 92 : story ? 483 : 232;
+    ctx.font = upright;
     ctx.fillText('Daily', start, baseline);
     ctx.font = italic;
     ctx.fillText('Quickie', start + daily, baseline);
@@ -105,25 +106,39 @@
       }
       ctx.restore();
     }
-    ctx.letterSpacing = '-28px';
-    line(number, '720px ' + serif, story ? 822 : popup ? 450 : 455, 925, story ? 450 : 385, 94);
-    ctx.letterSpacing = '14px';
-    line(label, 'bold 62px Arial, sans-serif', story ? 1150 : 718, 773, 52);
-    ctx.letterSpacing = '-4px';
-    const nameFont = 'italic bold 155px ' + serif;
-    const nameY = story ? 1412 : 907;
+    // Match the visual rhythm of each format without stretching the artwork.
+    ctx.letterSpacing = '-16px';
+    line(number, '690px ' + serif, popup ? 310 : story ? 884 : 503,
+      popup ? 825 : 948, popup ? 275 : story ? 431 : 340, 81);
+    ctx.fillStyle = color('--ink2');
+    ctx.letterSpacing = popup ? '9px' : story ? '13px' : '11px';
+    const labelSize = popup ? 50 : story ? 80 : 61;
+    line(label, labelSize + 'px "DM Mono", monospace', popup ? 522 : story ? 1230 : 762, story ? 910 : 755, labelSize);
+    ctx.fillStyle = color('--ink');
+    ctx.letterSpacing = '0px';
+    const nameFont = 'italic ' + (popup ? 86 : story ? 135 : 111) + 'px ' + brand;
+    const nameY = popup ? 622 : story ? 1441 : 902;
     ctx.font = nameFont;
-    if (ctx.measureText(name).width > 2250 && typeof Intl.Segmenter === 'function') {
+    if (ctx.measureText(name).width > 1270 && typeof Intl.Segmenter === 'function') {
       const letters = Array.from(new Intl.Segmenter().segment(name), item => item.segment);
       const mid = Math.ceil(letters.length / 2);
-      line(letters.slice(0, mid).join(''), nameFont, nameY - 53, 945, 88);
-      line(letters.slice(mid).join(''), nameFont, nameY + 53, 945, 88);
+      const gap = popup ? 27 : story ? 55 : 38;
+      line(letters.slice(0, mid).join(''), nameFont, nameY - gap, 930, gap * 1.65);
+      line(letters.slice(mid).join(''), nameFont, nameY + gap, 930, gap * 1.65);
     } else {
-      line(name, nameFont, nameY, 945, 154);
+      line(name, nameFont, nameY, 930, popup ? 77 : story ? 120 : 96);
     }
     ctx.fillStyle = color('--accent');
-    ctx.fillRect(403, story ? 1580 : 1030, 274, 15);
+    const rule = popup ? 84 : story ? 150 : 114;
+    ctx.fillRect(540 - rule / 2, popup ? 687 : story ? 1559 : 974, rule, popup ? 4 : 6);
   }
+
+  // Canvas text needs a redraw if web fonts arrive after the first paint.
+  document.fonts.addEventListener('loadingdone', () => {
+    if (!dialog.open) return;
+    if (activePanel === 'main') draw(card);
+    if (activePanel === 'share') prepareExport(preview.height);
+  });
 
   function clearExport() {
     exportVersion++;

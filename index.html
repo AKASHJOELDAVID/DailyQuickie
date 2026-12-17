@@ -1907,7 +1907,7 @@
       .compose-change-btn, .compose-save-btn { font-size: 9px; padding: 4px 8px; }
     }
   </style>
-  <link rel="stylesheet" href="quickies.css?v=2">
+  <link rel="stylesheet" href="quickies.css?v=3">
 </head>
 <body>
 
@@ -2107,12 +2107,12 @@
     <button type="button" id="dqQuickiesSettings" aria-label="Quickies settings">
       <svg viewBox="0 0 24 24"><path d="M10 2h4l.8 2.3 2.5 1.4 2.4-.4 2 3.4-1.6 2v2.6l1.6 2-2 3.4-2.4-.4-2.5 1.4L14 22h-4l-.8-2.3-2.5-1.4-2.4.4-2-3.4 1.6-2v-2.6l-1.6-2 2-3.4 2.4.4 2.5-1.4Z"/><circle cx="12" cy="12" r="3.3"/></svg>
     </button>
-    <button type="button" id="dqQuickiesBack" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="m15 3-9 9 9 9"/></svg></button>
+    <button type="button" id="dqQuickiesBack" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M4 12h17M12 4l-8 8 8 8"/></svg></button>
     <button type="button" id="dqQuickiesClose" aria-label="Close My Quickies"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg></button>
   </div>
   <h2 id="dqQuickiesTitle" class="dq-dialog-heading" hidden>My Quickies</h2>
   <div id="dqQuickiesMain" class="dq-panel">
-    <canvas id="dqQuickiesCard" width="1080" height="1080" role="img" aria-live="polite"></canvas>
+    <canvas id="dqQuickiesCard" width="1080" height="710" role="img" aria-live="polite"></canvas>
     <button type="button" class="dq-action dq-primary" id="dqQuickiesShare" disabled>
       <svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M3 12v9h18v-9"/></svg>Share my Quickies count
     </button>
@@ -4704,6 +4704,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="quickies.js?v=2"></script>
+<script src="quickies.js?v=3"></script>
 </body>
 </html>
